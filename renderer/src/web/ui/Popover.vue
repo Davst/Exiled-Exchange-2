@@ -23,6 +23,7 @@ export default defineComponent({
   name: "UiPopover",
   inheritAttrs: false,
   props: {
+    theme: { type: String, default: "light" },
     trigger: {
       type: String,
       default: undefined,
@@ -59,7 +60,7 @@ export default defineComponent({
       instance = tippy(target.value, {
         content: content.value,
         interactive: true,
-        theme: "light",
+        theme: props.theme,
         trigger: props.trigger,
         placement: props.placement,
         arrow: props.arrow,

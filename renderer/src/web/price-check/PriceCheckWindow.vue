@@ -22,36 +22,7 @@
         @click="openLeagueSelection"
         :title="title"
       >
-        <ui-popover
-          v-if="stableOrbCost && xchgRateCurrency?.id"
-          trigger="click"
-          boundary="#price-window"
-        >
-          <template #target>
-            <button>
-              <i class="fas fa-exchange-alt" /> {{ stableOrbCost }}
-            </button>
-          </template>
-          <template #content>
-            <item-quick-price
-              class="text-base"
-              :price="{
-                min: stableOrbCost,
-                max: stableOrbCost,
-                currency: xchgRateCurrency.id,
-              }"
-              item-img="/images/divine.png"
-            />
-            <div v-for="i in 9" :key="i">
-              <div class="pl-1">
-                {{ i / 10 }} div ⇒ {{ Math.round((stableOrbCost * i) / 10) }}
-                {{ xchgRateCurrency.abbrev }}
-              </div>
-            </div>
-          </template>
-        </ui-popover>
-        <i v-else-if="xchgRateLoading()" class="fas fa-dna fa-spin px-2" />
-        <div v-else class="w-8" />
+        <exchange-rates />
       </AppTitleBar>
       <div class="layout-column min-h-0 grow bg-gray-800">
         <background-info />
@@ -142,7 +113,7 @@ import {
 import { Result, ok, err } from "neverthrow";
 import { useI18n } from "vue-i18n";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
-import UiPopover from "@/web/ui/Popover.vue";
+import ExchangeRates from "./ExchangeRates.vue";
 import CheckedItem from "./CheckedItem.vue";
 import BackgroundInfo from "./BackgroundInfo.vue";
 import { MainProcess, Host } from "@/web/background/IPC";
@@ -155,7 +126,6 @@ import RateLimiterState from "./trade/RateLimiterState.vue";
 import UnidentifiedResolver from "./unidentified-resolver/UnidentifiedResolver.vue";
 import CheckPositionCircle from "./CheckPositionCircle.vue";
 import AppTitleBar from "@/web/ui/AppTitlebar.vue";
-import ItemQuickPrice from "@/web/ui/ItemQuickPrice.vue";
 import {
   PriceCheckWidget,
   WidgetManager,
@@ -219,9 +189,8 @@ export default defineComponent({
     RelatedItems,
     RateLimiterState,
     CheckPositionCircle,
-    ItemQuickPrice,
+    ExchangeRates,
     UiErrorBox,
-    UiPopover,
     ReloadTradeData,
   },
   props: {
@@ -243,12 +212,7 @@ export default defineComponent({
     );
 
     const wm = inject<WidgetManager>("wm")!;
-    const {
-      xchgRate,
-      xchgRateCurrency,
-      initialLoading: xchgRateLoading,
-      queuePricesFetch,
-    } = usePoeninja();
+    const { queuePricesFetch } = usePoeninja();
 
     nextTick(() => {
       props.config.wmWants = "hide";
@@ -357,9 +321,6 @@ export default defineComponent({
     const title = computed(
       () => leagues.selectedId.value || "Exiled Exchange 2",
     );
-    const stableOrbCost = computed(() =>
-      xchgRate.value ? Math.round(xchgRate.value) : null,
-    );
     const isBrowserShown = computed(() =>
       props.config.wmFlags.includes("has-browser"),
     );
@@ -435,9 +396,6 @@ export default defineComponent({
       iframeEl,
       closePriceCheck,
       title,
-      stableOrbCost,
-      xchgRateCurrency,
-      xchgRateLoading,
       showCheckPos,
       checkPosition,
       item,

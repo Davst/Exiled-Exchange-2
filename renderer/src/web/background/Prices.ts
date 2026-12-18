@@ -147,6 +147,41 @@ export const usePoeninja = createGlobalState(() => {
     undefined,
   );
 
+  const divineQuotes = shallowRef<NinjaXchgRates["rates"]>({});
+  const exaltedRates = shallowRef<
+    { name: string; icon: string; rate: number }[]
+  >([]);
+
+  async function loadExaltedRates(league: string, signal: AbortSignal) {
+    const results = await Promise.allSettled(
+      ["Chaos Orb", "Orb of Chance"].map(async (ref) => {
+        const item = ITEM_BY_REF("ITEM", ref)?.[0];
+        const price = findPriceByQuery({ ns: "ITEM", name: ref });
+        if (!item || !price) return;
+        const params = new URLSearchParams({
+          league,
+          type: "Currency",
+          id: price.detailsId,
+        });
+        const response = await Host.proxy(
+          `poe.ninja/poe2/api/economy/exchange/current/details?${params}`,
+          { signal },
+        );
+        if (!response.ok) return;
+        const { pairs }: { pairs: { id: string; rate: number }[] } =
+          await response.json();
+        const rate = pairs.find((pair) => pair.id === "exalted")?.rate;
+        if (rate && rate > 0 && Number.isFinite(rate))
+          return { name: item.name, icon: item.icon, rate };
+      }),
+    );
+    if (!signal.aborted) {
+      exaltedRates.value = results.flatMap((result) =>
+        result.status === "fulfilled" && result.value ? [result.value] : [],
+      );
+    }
+  }
+
   const isLoading = shallowRef(false);
   let PRICES_DB: PriceDatabase = [];
   let lastUpdateTime = 0;
@@ -169,9 +204,10 @@ export const usePoeninja = createGlobalState(() => {
       isLoading.value = true;
       downloadController = new AbortController();
 
+      const { signal } = downloadController;
       ITEM_DROP.value = JSON.parse(
         await Host.proxy("api.exiledexchange2.dev/proxy/data/item-drop.json", {
-          signal: downloadController.signal,
+          signal,
         }).then((r) => r.text()),
       );
 
@@ -191,24 +227,23 @@ export const usePoeninja = createGlobalState(() => {
       const ninjaSchema: NinjaSchema = JSON.parse(
         await Host.proxy(
           "api.exiledexchange2.dev/proxy/data/namespaceMap.json",
-          {
-            signal: downloadController.signal,
-          },
+          { signal },
         ).then((r) => r.text()),
       );
       const response = await Host.proxy(
         `api.exiledexchange2.dev/proxy/${selectedLeagueToUrl(true)}/overviewData.json`,
-        {
-          signal: downloadController.signal,
-        },
+        { signal },
       );
       const jsonBlob = await response.text();
 
+      if (signal.aborted) return;
       const ninjaXchg = parseXchg(jsonBlob);
 
       PRICES_DB = splitJsonBlob(jsonBlob, ninjaSchema);
 
-      // TODO: update to search for requested currency instead of divine
+      divineQuotes.value =
+        ninjaXchg.primary === "divine" ? ninjaXchg.rates : {};
+      loadExaltedRates(league.id, signal);
       const divineRates = ninjaXchg.rates;
       const preferred = selectedCoreCurrency.value;
 
@@ -437,21 +472,19 @@ export const usePoeninja = createGlobalState(() => {
     load();
   }, RETRY_INTERVAL_MS);
 
-  watch(leagues.selectedId, () => {
-    xchgRate.value = undefined;
-    PRICES_DB = [];
-    load(true);
-  });
-
-  watch(selectedCoreCurrencyId, (curr, prev) => {
-    if (curr === prev) return;
-    xchgRateCurrency.value = curr ?? "exalted";
+  watch([leagues.selectedId, selectedCoreCurrencyId], ([, currency]) => {
+    downloadController?.abort();
+    divineQuotes.value = {};
+    exaltedRates.value = [];
+    xchgRateCurrency.value = currency ?? "exalted";
     xchgRate.value = undefined;
     PRICES_DB = [];
     load(true);
   });
 
   return {
+    divineRates: readonly(divineQuotes),
+    exaltedRates: readonly(exaltedRates),
     xchgRate: readonly(xchgRate),
     xchgRateCurrency: readonly(selectedCoreCurrency),
     findPriceByQuery,
