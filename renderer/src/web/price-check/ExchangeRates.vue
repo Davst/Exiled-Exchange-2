@@ -16,7 +16,9 @@
     </template>
     <template #content>
       <div class="text-sm tabular-nums text-gray-200">
-        <table class="w-full min-w-60 text-right text-gray-200">
+        <table
+          class="table-stripped w-full min-w-60 bg-gray-800 text-right text-gray-200"
+        >
           <thead>
             <tr>
               <th scope="col" class="trade-table-heading text-left">
@@ -33,11 +35,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="i in 10"
-              :key="i"
-              class="odd:bg-gray-800/50 hover:bg-gray-700"
-            >
+            <tr v-for="i in 10" :key="i" class="hover:!bg-gray-700">
               <th scope="row" class="px-2 text-left font-normal">
                 {{ i / 10 }}
               </th>
@@ -47,14 +45,11 @@
             </tr>
           </tbody>
         </table>
-        <div
-          v-if="exaltedRates.length"
-          class="mt-1 flex divide-x divide-gray-700 border-t border-gray-700 pt-1"
-        >
+        <div v-if="exaltedRates.length" class="mt-1 flex gap-1">
           <div
             v-for="pair in exaltedRates"
             :key="pair.name"
-            class="flex flex-1 items-center justify-center gap-1"
+            class="flex flex-1 items-center justify-center gap-1 rounded bg-gray-800 py-1"
           >
             <img
               class="h-5"
