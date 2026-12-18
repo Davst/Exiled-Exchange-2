@@ -19,14 +19,16 @@
         <table class="w-full min-w-60 text-right text-gray-200">
           <thead class="text-orange-300">
             <tr>
-              <th scope="col" class="px-2 text-left">{{ divine }}</th>
+              <th scope="col" class="px-2 text-left">
+                {{ shortName(divine) }}
+              </th>
               <th
                 v-for="currency in columns"
                 :key="currency.id"
                 scope="col"
                 class="px-2 text-right"
               >
-                {{ currency.text }}
+                {{ shortName(currency.text) }}
               </th>
             </tr>
           </thead>
@@ -90,6 +92,7 @@ const { format } = new Intl.NumberFormat(undefined, {
 });
 const divine = computed(() => ITEM_BY_REF("ITEM", "Divine Orb")?.[0].name);
 const exalted = computed(() => ITEM_BY_REF("ITEM", "Exalted Orb")?.[0].name);
+const shortName = (name?: string) => name?.replace(/ Orb$/, "");
 const columns = computed(() =>
   availableCoreCurrencies.value
     .map((currency) => ({ ...currency, rate: divineRates.value[currency.id] }))
