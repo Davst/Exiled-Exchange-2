@@ -100,6 +100,14 @@ export default defineComponent({
   @apply rounded;
 }
 
+.tippy-box[data-theme~="dark"] {
+  @apply rounded bg-gray-900 shadow-lg ring-1 ring-gray-700;
+
+  > .tippy-arrow {
+    @apply text-gray-900;
+  }
+}
+
 .tippy-content {
   /* technically raised to outside context but doesn't break stuff */
   @apply p-1;

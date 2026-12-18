@@ -2,7 +2,7 @@
   <ui-popover
     v-if="columns.length"
     trigger="click"
-    theme="rates"
+    theme="dark"
     boundary="#price-window"
   >
     <template #target>
@@ -34,7 +34,7 @@
             <tr
               v-for="i in 10"
               :key="i"
-              class="odd:bg-white/5 hover:bg-gray-700"
+              class="odd:bg-gray-800/50 hover:bg-gray-700"
             >
               <th scope="row" class="px-2 text-left font-normal">
                 {{ i / 10 }}
