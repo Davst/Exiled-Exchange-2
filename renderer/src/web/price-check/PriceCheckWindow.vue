@@ -22,7 +22,9 @@
         @click="openLeagueSelection"
         :title="title"
       >
-        <exchange-rates />
+        <exchange-rates
+          :currency="config.showBothRates ? undefined : config.coreCurrency"
+        />
       </AppTitleBar>
       <div class="layout-column min-h-0 grow bg-gray-800">
         <background-info />

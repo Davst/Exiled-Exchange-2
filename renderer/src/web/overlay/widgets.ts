@@ -54,6 +54,7 @@ export interface PriceCheckWidget extends Widget {
   itemHoverTooltip: "off" | "keybind" | "always";
   alwaysShowTier: boolean;
   coreCurrency: "exalted" | "chaos";
+  showBothRates?: boolean;
   currencyVolume: "none" | "value" | "item" | "both";
   defaultCurrency: string | null;
   listingType: "online" | "any" | "available" | "securable" | "onlineleague";

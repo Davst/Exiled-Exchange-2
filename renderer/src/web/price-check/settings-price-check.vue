@@ -101,6 +101,9 @@
             <div>{{ t(currency.text) }}</div>
           </div>
         </ui-radio>
+        <ui-radio v-model="coreCurrency" value="both" use-bg-selection>
+          <div class="flex h-8 items-center">{{ t("Both") }}</div>
+        </ui-radio>
       </div>
     </div>
 
@@ -345,7 +348,17 @@ export default defineComponent({
         () => configWidget.value,
         "lockedInitialSearch",
       ),
-      coreCurrency: configModelValue(() => configWidget.value, "coreCurrency"),
+      coreCurrency: computed<PriceCheckWidget["coreCurrency"] | "both">({
+        get() {
+          const widget = configWidget.value;
+          return widget.showBothRates ? "both" : widget.coreCurrency;
+        },
+        set(value) {
+          const widget = configWidget.value;
+          widget.showBothRates = value === "both";
+          if (value !== "both") widget.coreCurrency = value;
+        },
+      }),
       currencyVolume: configModelValue(
         () => configWidget.value,
         "currencyVolume",
