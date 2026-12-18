@@ -17,18 +17,18 @@
     <template #content>
       <div class="text-sm tabular-nums text-gray-200">
         <table class="w-full min-w-60 text-right text-gray-200">
-          <thead class="text-orange-300">
+          <thead>
             <tr>
-              <th scope="col" class="px-2 text-left">
-                {{ shortName(divine) }}
+              <th scope="col" class="trade-table-heading text-left">
+                <div class="px-2">{{ shortName(divine) }}</div>
               </th>
               <th
                 v-for="currency in columns"
                 :key="currency.id"
                 scope="col"
-                class="px-2 text-right"
+                class="trade-table-heading text-right"
               >
-                {{ shortName(currency.text) }}
+                <div class="px-2">{{ shortName(currency.text) }}</div>
               </th>
             </tr>
           </thead>
