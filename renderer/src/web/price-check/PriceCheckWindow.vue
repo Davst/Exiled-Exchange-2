@@ -23,6 +23,7 @@
         :title="title"
       >
         <exchange-rates
+          :hide-icons="config.hideRateIcons"
           :currency="config.showBothRates ? undefined : config.coreCurrency"
         />
       </AppTitleBar>

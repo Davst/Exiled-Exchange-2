@@ -13,8 +13,16 @@
       >
         <i class="fas fa-exchange-alt text-gray-600" />
         <template v-for="currency in columns" :key="currency.id">
-          <img class="ml-1 h-5" :src="currency.icon" :alt="currency.text" />
-          {{ format(currency.rate) }}
+          <img
+            v-if="!hideIcons"
+            class="ml-1 h-5"
+            :src="currency.icon"
+            :alt="currency.text"
+          />
+          <span
+            >{{ format(currency.rate)
+            }}{{ hideIcons && columns.length > 1 ? currency.abbrev : "" }}</span
+          >
         </template>
       </button>
     </template>
@@ -76,7 +84,10 @@ import { usePoeninja } from "@/web/background/Prices";
 import type { PriceCheckWidget } from "@/web/overlay/interfaces";
 import UiPopover from "@/web/ui/Popover.vue";
 
-const props = defineProps<{ currency?: PriceCheckWidget["coreCurrency"] }>();
+const props = defineProps<{
+  currency?: PriceCheckWidget["coreCurrency"];
+  hideIcons?: boolean;
+}>();
 
 const { divineRates, exaltedRates, availableCoreCurrencies, initialLoading } =
   usePoeninja();

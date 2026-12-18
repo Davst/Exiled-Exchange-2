@@ -445,6 +445,7 @@
     "remember_listing": "Remember listing type",
     "remember_listing_note": "You probably don't want to enable listing type, here as an option just for people who know what they are doing.",
     "open_editor_above": "Open rune socket selector upwards",
+    "hide_rate_icons": "Hide currency icons in the title bar",
     "core_currency": "Primary base currency:",
     "show_volume": "Show Currency Exchange volume per hour:",
     "warn_advanced": "Advanced settings",

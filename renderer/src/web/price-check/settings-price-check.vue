@@ -105,6 +105,9 @@
           <div class="flex h-8 items-center">{{ t("Both") }}</div>
         </ui-radio>
       </div>
+      <ui-checkbox v-model="hideRateIcons">{{
+        t(":hide_rate_icons")
+      }}</ui-checkbox>
     </div>
 
     <ui-checkbox class="mb-4" v-model="activateStockFilter">{{
@@ -347,6 +350,10 @@ export default defineComponent({
       lockedInitialSearch: configModelValue(
         () => configWidget.value,
         "lockedInitialSearch",
+      ),
+      hideRateIcons: configModelValue(
+        () => configWidget.value,
+        "hideRateIcons",
       ),
       coreCurrency: computed<PriceCheckWidget["coreCurrency"] | "both">({
         get() {

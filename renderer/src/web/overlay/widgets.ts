@@ -55,6 +55,7 @@ export interface PriceCheckWidget extends Widget {
   alwaysShowTier: boolean;
   coreCurrency: "exalted" | "chaos";
   showBothRates?: boolean;
+  hideRateIcons?: boolean;
   currencyVolume: "none" | "value" | "item" | "both";
   defaultCurrency: string | null;
   listingType: "online" | "any" | "available" | "securable" | "onlineleague";
