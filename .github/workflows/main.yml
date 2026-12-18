@@ -7,6 +7,10 @@ on:
     paths-ignore: ["docs/**", README.md]
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
 permissions:
   contents: read
 
@@ -26,7 +30,8 @@ jobs:
           version="$base-dav.0"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version=${GITHUB_REF_NAME#v}
-            [[ "$version" == "$base-dav."* && "${version#"$base-dav."}" =~ ^[1-9][0-9]*$ ]]
+            suffix=${version##*-dav.}
+            [[ "$version" == "$base-dav.$suffix" && "$suffix" =~ ^[1-9][0-9]*$ ]]
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: npm ci
