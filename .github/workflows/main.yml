@@ -4,11 +4,19 @@ on:
   push:
     branches: [master]
     tags: ["v*.*.*-dav.*"]
-    paths-ignore: ["docs/**", README.md]
+    paths-ignore: ["docs/**", README.md, ".github/sync.py", ".github/verify.rb", ".github/workflows/sync.yml"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ inputs.tag || github.ref }}
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 permissions:
@@ -21,15 +29,21 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.candidate || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
       - id: version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         run: |
           base=$(node -p "require('./main/package.json').version")
+          [[ "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           version="$base-dav.0"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            version=${GITHUB_REF_NAME#v}
+          if [[ -n "$RELEASE_TAG" ]]; then
+            version=${RELEASE_TAG#v}
             suffix=${version##*-dav.}
             [[ "$version" == "$base-dav.$suffix" && "$suffix" =~ ^[1-9][0-9]*$ ]]
           fi
@@ -60,6 +74,9 @@ jobs:
         working-directory: main
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.candidate || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24

@@ -28,6 +28,7 @@ win:
     - "nsis"
     - "portable"
 linux:
+  artifactName: Exiled-Exchange-2-${version}.${ext}
   target:
     - "AppImage"
 mac:

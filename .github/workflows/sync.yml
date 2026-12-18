@@ -1,0 +1,114 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+
+concurrency: upstream-release
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.repository == 'Davst/Exiled-Exchange-2' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+      tag: ${{ steps.merge.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Kvan7/Exiled-Exchange-2
+          tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "Latest upstream release: $tag" >> "$GITHUB_STEP_SUMMARY"
+          git fetch --no-tags "https://github.com/$repo.git" "refs/tags/$tag:refs/tags/$tag"
+          if git merge-base --is-ancestor "$tag" HEAD && git tag --merged HEAD --list "$tag-dav.*" | grep -q .; then
+            echo "Already built $tag" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! python3 .github/sync.py "$tag"; then
+            git diff --name-only --diff-filter=U >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Manual review required for $tag. Master and releases are unchanged."
+            exit 1
+          fi
+          sha=$(git rev-parse HEAD)
+          if [[ "$sha" != "$GITHUB_SHA" ]]; then
+            git push origin "HEAD:refs/heads/candidate/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag-dav.1" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.sha != ''
+    uses: ./.github/workflows/main.yml
+    with:
+      candidate: ${{ needs.sync.outputs.sha }}
+      tag: ${{ needs.sync.outputs.tag }}
+
+  release:
+    needs: [sync, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: assets
+      - name: Verify packages and prepare release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.sync.outputs.tag }}
+          SHA: ${{ needs.sync.outputs.sha }}
+          PUBLISH: ${{ vars.AUTO_PUBLISH }}
+        run: |
+          set -euo pipefail
+          ruby .github/verify.rb
+          git fetch origin master
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" "$SHA"
+          if gh release view "$TAG" --json isDraft --jq .isDraft > draft; then
+            grep -qx true draft
+            gh release upload "$TAG" assets/* --clobber
+          else
+            gh release create "$TAG" assets/* --draft --target "$SHA" --title "$TAG" \
+              --notes "Includes https://github.com/Kvan7/Exiled-Exchange-2/releases/tag/${TAG%-dav.1}"
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[] | [.name,.digest] | @tsv' > hashes
+          for file in assets/*; do
+            grep -Fx "$(basename "$file")"$'\t'"sha256:$(sha256sum "$file" | cut -d' ' -f1)" hashes
+          done
+          git push --atomic origin "$SHA:refs/heads/master" "$SHA:refs/tags/$TAG"
+          if [[ "$PUBLISH" == true ]]; then
+            gh release edit "$TAG" --draft=false --prerelease=false --latest
+            test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = "$TAG"
+          fi
+          echo "Verified $TAG for Windows, Linux and macOS" >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    needs: [sync, build, release]
+    if: always() && needs.sync.outputs.sha != '' && needs.sync.outputs.sha != github.sha
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/candidate/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
