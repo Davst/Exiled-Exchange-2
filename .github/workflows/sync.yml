@@ -53,6 +53,8 @@ jobs:
   build:
     needs: sync
     if: needs.sync.outputs.sha != ''
+    permissions:
+      contents: write
     uses: ./.github/workflows/main.yml
     with:
       candidate: ${{ needs.sync.outputs.sha }}
