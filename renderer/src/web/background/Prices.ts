@@ -101,6 +101,18 @@ function getAvailableCoreCurrencies(): CoreCurrency[] {
     },
   ];
 }
+export function divineColumns(
+  currencies: readonly CoreCurrency[],
+  rates: NinjaXchgRates["rates"],
+  selected?: PriceCheckWidget["coreCurrency"],
+) {
+  return currencies
+    .filter(({ id }) => !selected || id === selected)
+    .map((currency) => ({ ...currency, rate: rates[currency.id] }))
+    .filter(({ rate }) => Number.isFinite(rate) && rate > 0)
+    .reverse();
+}
+
 export const DivCurrency: CoreCurrency = {
   id: "div",
   abbrev: "div",
@@ -195,16 +207,16 @@ export const usePoeninja = createGlobalState(() => {
     if (!league || !league.isPopular || league.realm !== "pc-ggg") return;
     if (
       !force &&
-      (Date.now() - lastUpdateTime < UPDATE_INTERVAL_MS ||
+      (isLoading.value ||
+        Date.now() - lastUpdateTime < UPDATE_INTERVAL_MS ||
         Date.now() - lastInterestTime > INTEREST_SPAN_MS)
     )
       return;
-    if (downloadController) downloadController.abort();
+    downloadController?.abort();
+    downloadController = new AbortController();
+    const { signal } = downloadController;
+    isLoading.value = true;
     try {
-      isLoading.value = true;
-      downloadController = new AbortController();
-
-      const { signal } = downloadController;
       ITEM_DROP.value = JSON.parse(
         await Host.proxy("api.exiledexchange2.dev/proxy/data/item-drop.json", {
           signal,
@@ -260,9 +272,9 @@ export const usePoeninja = createGlobalState(() => {
 
       lastUpdateTime = Date.now();
     } catch (e) {
-      console.warn(e);
+      if (!signal.aborted) console.warn(e);
     } finally {
-      isLoading.value = false;
+      if (!signal.aborted) isLoading.value = false;
     }
   }
 
@@ -468,6 +480,7 @@ export const usePoeninja = createGlobalState(() => {
 
   watch([leagues.selectedId, selectedCoreCurrencyId], ([, currency]) => {
     downloadController?.abort();
+    isLoading.value = false;
     divineRates.value = {};
     exaltedRates.value = [];
     xchgRateCurrency.value = currency ?? "exalted";

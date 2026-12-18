@@ -78,7 +78,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { ITEM_BY_REF } from "@/assets/data";
-import { usePoeninja } from "@/web/background/Prices";
+import { divineColumns, usePoeninja } from "@/web/background/Prices";
 import type { PriceCheckWidget } from "@/web/overlay/interfaces";
 import UiPopover from "@/web/ui/Popover.vue";
 
@@ -96,11 +96,11 @@ const divine = computed(() => ITEM_BY_REF("ITEM", "Divine Orb")?.[0].name);
 const exalted = computed(() => ITEM_BY_REF("ITEM", "Exalted Orb")?.[0].name);
 const shortName = (name?: string) => name?.replace(/ Orb$/, "");
 const columns = computed(() =>
-  availableCoreCurrencies.value
-    .filter(({ id }) => !props.currency || id === props.currency)
-    .map((currency) => ({ ...currency, rate: divineRates.value[currency.id] }))
-    .filter(({ rate }) => Number.isFinite(rate) && rate > 0)
-    .reverse(),
+  divineColumns(
+    availableCoreCurrencies.value,
+    divineRates.value,
+    props.currency,
+  ),
 );
 const rateTitle = computed(
   () =>
