@@ -88,7 +88,7 @@ import UiPopover from "@/web/ui/Popover.vue";
 const { divineRates, exaltedRates, availableCoreCurrencies, initialLoading } =
   usePoeninja();
 const { format } = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 1,
 });
 const divine = computed(() => ITEM_BY_REF("ITEM", "Divine Orb")?.[0].name);
 const exalted = computed(() => ITEM_BY_REF("ITEM", "Exalted Orb")?.[0].name);
