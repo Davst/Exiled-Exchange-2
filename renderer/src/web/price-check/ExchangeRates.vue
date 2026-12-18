@@ -1,7 +1,7 @@
 <template>
   <ui-popover
     v-if="columns.length"
-    class="group"
+    class="group shrink-0"
     trigger="click"
     theme="dark"
     boundary="#price-window"
@@ -12,17 +12,15 @@
         :title="divine"
       >
         <i class="fas fa-exchange-alt text-gray-600" />
-        <template v-for="currency in columns" :key="currency.id">
+        <template v-for="(currency, index) in columns" :key="currency.id">
           <img
             v-if="!hideIcons"
             class="ml-1 h-5"
             :src="currency.icon"
             :alt="currency.text"
           />
-          <span
-            >{{ format(currency.rate)
-            }}{{ hideIcons && columns.length > 1 ? currency.abbrev : "" }}</span
-          >
+          <span v-else-if="index" class="mx-1 h-3 border-l border-gray-700" />
+          {{ format(currency.rate) }}
         </template>
       </button>
     </template>

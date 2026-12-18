@@ -1,5 +1,5 @@
 <template>
-  <div :class="[$style.titlebar, $slots.default && $style.withLeadingContent]">
+  <div :class="$style.titlebar">
     <slot />
     <button @click="emit('click')" class="truncate">{{ title }}</button>
     <button
@@ -31,15 +31,6 @@ const emit = defineEmits<{
   align-items: center;
   height: 1.5rem;
   line-height: 1.5rem;
-
-  &.withLeadingContent {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) auto 1fr;
-
-    > .close {
-      justify-self: end;
-    }
-  }
 
   button {
     @apply px-2 pt-px;
