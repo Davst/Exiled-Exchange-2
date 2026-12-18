@@ -1,13 +1,17 @@
 <template>
   <ui-popover
     v-if="columns.length"
+    class="group"
     trigger="click"
     theme="dark"
     boundary="#price-window"
   >
     <template #target>
-      <button class="flex items-center gap-1 text-gray-200" :title="divine">
-        <i class="fas fa-exchange-alt" />
+      <button
+        class="flex items-center gap-1 group-aria-expanded:text-gray-200"
+        :title="divine"
+      >
+        <i class="fas fa-exchange-alt text-gray-600" />
         <template v-for="currency in columns" :key="currency.id">
           <img class="ml-1 h-5" :src="currency.icon" :alt="currency.text" />
           {{ format(currency.rate) }}
@@ -49,21 +53,12 @@
           <div
             v-for="pair in exaltedRates"
             :key="pair.name"
+            :title="`1 ${pair.name} → ${format(pair.rate)} ${exalted}`"
             class="flex flex-1 items-center justify-center gap-1 rounded bg-gray-800 py-1"
           >
-            <img
-              class="h-5"
-              :src="pair.icon"
-              :alt="pair.name"
-              :title="pair.name"
-            />
-            →
-            <img
-              class="h-5"
-              src="/images/exa.png"
-              :alt="exalted"
-              :title="exalted"
-            />
+            <img class="h-5" :src="pair.icon" :alt="pair.name" />
+            <i class="fas fa-exchange-alt text-gray-600" />
+            <img class="h-5" src="/images/exa.png" :alt="exalted" />
             {{ format(pair.rate) }}
           </div>
         </div>
