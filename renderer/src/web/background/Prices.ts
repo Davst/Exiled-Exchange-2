@@ -147,7 +147,7 @@ export const usePoeninja = createGlobalState(() => {
     undefined,
   );
 
-  const divineQuotes = shallowRef<NinjaXchgRates["rates"]>({});
+  const divineRates = shallowRef<NinjaXchgRates["rates"]>({});
   const exaltedRates = shallowRef<
     { name: string; icon: string; rate: number }[]
   >([]);
@@ -237,26 +237,20 @@ export const usePoeninja = createGlobalState(() => {
       const jsonBlob = await response.text();
 
       if (signal.aborted) return;
-      const ninjaXchg = parseXchg(jsonBlob);
+      const { primary, rates } = parseXchg(jsonBlob);
 
       PRICES_DB = splitJsonBlob(jsonBlob, ninjaSchema);
 
-      divineQuotes.value =
-        ninjaXchg.primary === "divine" ? ninjaXchg.rates : {};
+      divineRates.value = primary === "divine" ? rates : {};
       loadExaltedRates(league.id, signal);
-      const divineRates = ninjaXchg.rates;
       const preferred = selectedCoreCurrency.value;
 
-      if (divineRates && Object.values(divineRates).some((v) => v >= 10)) {
-        if (
-          preferred &&
-          preferred.id !== "div" &&
-          divineRates[preferred.id] >= 5
-        ) {
-          xchgRate.value = divineRates[preferred.id];
+      if (rates && Object.values(rates).some((v) => v >= 10)) {
+        if (preferred && preferred.id !== "div" && rates[preferred.id] >= 5) {
+          xchgRate.value = rates[preferred.id];
           xchgRateCurrency.value = preferred.id;
         } else {
-          xchgRate.value = divineRates.exalted;
+          xchgRate.value = rates.exalted;
           xchgRateCurrency.value = "exalted";
         }
       }
@@ -474,7 +468,7 @@ export const usePoeninja = createGlobalState(() => {
 
   watch([leagues.selectedId, selectedCoreCurrencyId], ([, currency]) => {
     downloadController?.abort();
-    divineQuotes.value = {};
+    divineRates.value = {};
     exaltedRates.value = [];
     xchgRateCurrency.value = currency ?? "exalted";
     xchgRate.value = undefined;
@@ -483,7 +477,7 @@ export const usePoeninja = createGlobalState(() => {
   });
 
   return {
-    divineRates: readonly(divineQuotes),
+    divineRates: readonly(divineRates),
     exaltedRates: readonly(exaltedRates),
     xchgRate: readonly(xchgRate),
     xchgRateCurrency: readonly(selectedCoreCurrency),

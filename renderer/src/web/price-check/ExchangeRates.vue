@@ -9,12 +9,12 @@
     <template #target>
       <button
         class="flex items-center gap-1 group-aria-expanded:text-gray-200"
-        :title="divine"
+        :title="rateTitle"
       >
         <i class="fas fa-exchange-alt text-gray-600" />
         <template v-for="(currency, index) in columns" :key="currency.id">
           <img
-            v-if="!hideIcons"
+            v-if="showIcons"
             class="ml-1 h-5"
             :src="currency.icon"
             :alt="currency.text"
@@ -84,7 +84,7 @@ import UiPopover from "@/web/ui/Popover.vue";
 
 const props = defineProps<{
   currency?: PriceCheckWidget["coreCurrency"];
-  hideIcons?: boolean;
+  showIcons?: boolean;
 }>();
 
 const { divineRates, exaltedRates, availableCoreCurrencies, initialLoading } =
@@ -101,5 +101,9 @@ const columns = computed(() =>
     .map((currency) => ({ ...currency, rate: divineRates.value[currency.id] }))
     .filter(({ rate }) => Number.isFinite(rate) && rate > 0)
     .reverse(),
+);
+const rateTitle = computed(
+  () =>
+    `${divine.value} → ${columns.value.map((currency) => currency.text).join(" / ")}`,
 );
 </script>
