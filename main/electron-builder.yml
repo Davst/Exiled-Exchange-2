@@ -1,5 +1,8 @@
 publish:
-  - "github"
+  - provider: github
+    owner: Davst
+    repo: Exiled-Exchange-2
+    channel: latest
 productName: "Exiled Exchange 2"
 npmRebuild: false
 toolsets:
@@ -14,7 +17,10 @@ files:
     to: "."
 extraMetadata:
   main: "main.js"
+portable:
+  artifactName: Exiled-Exchange-2-Portable-${version}.${ext}
 nsis:
+  artifactName: Exiled-Exchange-2-Setup-${version}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
 win:
@@ -25,6 +31,7 @@ linux:
   target:
     - "AppImage"
 mac:
+  artifactName: Exiled-Exchange-2-${version}.${ext}
   target:
     - target: "dmg"
       arch:

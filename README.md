@@ -1,3 +1,9 @@
+> **Davst personal builds** · Based on [Kvan7/Exiled-Exchange-2](https://github.com/Kvan7/Exiled-Exchange-2). The original project documentation and download links below refer to upstream.
+>
+> [Build artifacts](https://github.com/Davst/Exiled-Exchange-2/actions/workflows/main.yml) · [Personal releases](https://github.com/Davst/Exiled-Exchange-2/releases)
+>
+> In Price Check settings, choose Exalted, Chaos or Both for Divine conversions. Both keeps your previous pricing currency. Title bar icons are optional.
+
 # ![Perfect Jewelers Orb](./renderer/public/images/jeweler.png) Exiled Exchange 2
 
 [![GitHub Downloads (specific asset, latest release)](https://img.shields.io/github/downloads/kvan7/exiled-exchange-2/latest/Exiled-Exchange-2-Setup-1.0.104.exe?style=plastic&link=https%3A%2F%2Ftooomm.github.io%2Fgithub-release-stats%2F%3Fusername%3Dkvan7%26repository%3DExiled-Exchange-2)](https://tooomm.github.io/github-release-stats/?username=kvan7&repository=Exiled-Exchange-2)

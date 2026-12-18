@@ -2,63 +2,99 @@ name: Build
 
 on:
   push:
-    branches:
-      - 'master'
-    tags-ignore:
-      - '**'
-    paths-ignore:
-      - 'docs/**'
-      - README.md
+    branches: [master]
+    tags: ["v*.*.*-dav.*"]
+    paths-ignore: ["docs/**", README.md]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   renderer:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-node@v6
-      with:
-        node-version: 24
-    - run: npm ci
-      working-directory: ./renderer
-    - run: npm run lint
-      working-directory: ./renderer
-    - run: npm run build
-      working-directory: ./renderer
-    - uses: actions/upload-artifact@v7
-      with:
-        name: renderer-dist
-        path: ./renderer/dist
-        retention-days: 1
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - id: version
+        run: |
+          base=$(node -p "require('./main/package.json').version")
+          version="$base-dav.0"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+            [[ "$version" == "$base-dav."* && "${version#"$base-dav."}" =~ ^[1-9][0-9]*$ ]]
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+        working-directory: renderer
+      - run: npm run lint
+        working-directory: renderer
+      - run: npm test -- --run
+        working-directory: renderer
+      - run: npm run build
+        working-directory: renderer
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renderer-dist
+          path: renderer/dist
+          retention-days: 1
 
   package:
     needs: renderer
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-2025, ubuntu-22.04, macos-15]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: main
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-node@v6
-      with:
-        node-version: 24
-    - uses: actions/download-artifact@v8
-      with:
-        name: renderer-dist
-        path: ./renderer/dist
-    - run: npm ci
-      working-directory: ./main
-    - run: npm run build
-      working-directory: ./main
-    - run: npm run package "--" -p onTagOrDraft
-      working-directory: ./main
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    - name: Hash
-      if: ${{ startsWith(matrix.os, 'windows') }}
-      run: type .\main\dist\latest.yml
-    - name: Hash
-      if: ${{ startsWith(matrix.os, 'ubuntu') }}
-      run: cat ./main/dist/latest-linux.yml
-    - name: Hash
-      if: ${{ startsWith(matrix.os, 'macos') }}
-      run: cat ./main/dist/latest-mac.yml
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: renderer-dist
+          path: renderer/dist
+      - run: npm ci
+      - run: npm pkg set version=${{ needs.renderer.outputs.version }}
+      - run: npm run build
+      - run: npm run package -- --publish never
+      - name: Verify updater metadata
+        shell: bash
+        run: |
+          set -eu
+          grep -F 'version: ${{ needs.renderer.outputs.version }}' dist/latest*.yml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            main/dist/*.exe
+            main/dist/*.blockmap
+            main/dist/*.AppImage
+            main/dist/*.dmg
+            main/dist/*.zip
+            main/dist/latest*.yml
+
+  draft:
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
