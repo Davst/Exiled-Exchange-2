@@ -93,6 +93,20 @@ jobs:
         run: |
           set -eu
           grep -F 'version: ${{ needs.renderer.outputs.version }}' dist/latest*.yml
+          node <<'NODE'
+          const { globSync, readFileSync } = require('node:fs')
+          const { load } = require('js-yaml')
+          const configs = globSync('dist/**/app-update.yml')
+          if (!configs.length) throw new Error('Missing packaged updater configuration')
+          for (const file of configs) {
+            const { provider, owner, repo, channel } = load(readFileSync(file, 'utf8'))
+            const target = owner + '/' + repo
+            if (provider !== 'github' || target !== process.env.GITHUB_REPOSITORY || channel !== 'latest') {
+              throw new Error('Unexpected updater source in ' + file + ': ' + target)
+            }
+            console.log(file, target, channel)
+          }
+          NODE
       - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ runner.os }}
